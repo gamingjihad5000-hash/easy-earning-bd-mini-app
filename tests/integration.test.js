@@ -235,7 +235,7 @@ test('task lifecycle: admin creates task, user uploads screenshot proof and subm
     body: {
       title: 'ইউটিউব ভিডিও দেখুন (টেস্ট)',
       description: 'ভিডিওটি দেখে স্ক্রিনশট জমা দিন',
-      reward: 5000,
+      reward: 10000,
       targetUrl: 'https://example.com/video',
       requiresProof: true,
       repeatType: 'daily',
@@ -243,7 +243,7 @@ test('task lifecycle: admin creates task, user uploads screenshot proof and subm
     },
   });
   assert.equal(created.status, 200);
-  assert.equal(created.data.task.reward, 5000);
+  assert.equal(created.data.task.reward, 10000);
   S.task1 = created.data.task.id;
 
   const tasks = await call('GET', '/api/tasks', { token: S.tokenA });
@@ -293,19 +293,19 @@ test('task lifecycle: admin creates task, user uploads screenshot proof and subm
   const row = pending.data.submissions.find((s) => s.id === S.sub1);
   assert.ok(row);
   assert.equal(row.proofUrl, S.proofUrl);
-  assert.equal(row.taskReward, 5000);
+  assert.equal(row.taskReward, 10000);
 
   const approve = await call('POST', `/api/admin/submissions/${S.sub1}/approve`, {
     token: S.tokenAdmin,
     body: {},
   });
   assert.equal(approve.status, 200);
-  assert.equal(approve.data.reward, 5000);
+  assert.equal(approve.data.reward, 10000);
   assert.equal(approve.data.referralPaid, 0, 'no referral payout for the referrer-less user');
 
   ov = await call('GET', '/api/overview', { token: S.tokenA });
-  assert.equal(ov.data.user.balance, 5450);
-  assert.equal(ov.data.user.totalEarned, 5450);
+  assert.equal(ov.data.user.balance, 10450);
+  assert.equal(ov.data.user.totalEarned, 10450);
 });
 
 test('referral reward is paid to referrer only after referee completes their first approved task', async () => {
@@ -328,13 +328,13 @@ test('referral reward is paid to referrer only after referee completes their fir
     body: {},
   });
   assert.equal(approve.status, 200);
-  assert.equal(approve.data.reward, 5000);
+  assert.equal(approve.data.reward, 10000);
   assert.equal(approve.data.referralPaid, 2000);
 
   const ovA = await call('GET', '/api/overview', { token: S.tokenA });
-  assert.equal(ovA.data.user.balance, 7450);
+  assert.equal(ovA.data.user.balance, 12450);
   const ovB = await call('GET', '/api/overview', { token: S.tokenB });
-  assert.equal(ovB.data.user.balance, 5000);
+  assert.equal(ovB.data.user.balance, 10000);
 
   refs = await call('GET', '/api/referrals', { token: S.tokenA });
   assert.equal(refs.data.referrals[0].status, 'rewarded');
@@ -371,16 +371,16 @@ test('withdrawals: validation, hold, reject refund, approve, paid requires real 
   // Valid request holds (deducts) balance immediately.
   w = await call('POST', '/api/withdrawals', {
     token: S.tokenA,
-    body: { amount: 6000, accountNumber: '01712-345678' },
+    body: { amount: 12000, accountNumber: '01712-345678' },
   });
   assert.equal(w.status, 200);
-  assert.equal(w.data.balance, 1450);
+  assert.equal(w.data.balance, 450);
   S.wd1 = w.data.withdrawal.id;
   assert.equal(w.data.withdrawal.accountNumber, '01712345678');
 
   let ov = await call('GET', '/api/overview', { token: S.tokenA });
-  assert.equal(ov.data.user.balance, 1450);
-  assert.equal(ov.data.user.totalEarned, 7450, 'withdraw hold does not reduce total earned');
+  assert.equal(ov.data.user.balance, 450);
+  assert.equal(ov.data.user.totalEarned, 12450, 'withdraw hold does not reduce total earned');
 
   const pending = await call('GET', '/api/admin/withdrawals?status=pending', { token: S.tokenAdmin });
   assert.equal(pending.status, 200);
@@ -399,23 +399,23 @@ test('withdrawals: validation, hold, reject refund, approve, paid requires real 
     body: { note: 'নম্বর যাচাই করা যায়নি' },
   });
   assert.equal(reject.status, 200);
-  assert.equal(reject.data.balance, 7450);
+  assert.equal(reject.data.balance, 12450);
 
   ov = await call('GET', '/api/overview', { token: S.tokenA });
-  assert.equal(ov.data.user.balance, 7450);
+  assert.equal(ov.data.user.balance, 12450);
 
   const tx = await call('GET', '/api/transactions?limit=200', { token: S.tokenA });
-  assert.ok(tx.data.transactions.some((t) => t.type === 'withdraw_hold' && t.amount === -6000));
-  assert.ok(tx.data.transactions.some((t) => t.type === 'withdraw_refund' && t.amount === 6000));
+  assert.ok(tx.data.transactions.some((t) => t.type === 'withdraw_hold' && t.amount === -12000));
+  assert.ok(tx.data.transactions.some((t) => t.type === 'withdraw_refund' && t.amount === 12000));
 
   // New request → approve → paid with a real transaction id.
   w = await call('POST', '/api/withdrawals', {
     token: S.tokenA,
-    body: { amount: 6000, accountNumber: '01712345678' },
+    body: { amount: 12000, accountNumber: '01712345678' },
   });
   assert.equal(w.status, 200);
   S.wd2 = w.data.withdrawal.id;
-  assert.equal(w.data.balance, 1450);
+  assert.equal(w.data.balance, 450);
 
   const approve = await call('POST', `/api/admin/withdrawals/${S.wd2}/approve`, {
     token: S.tokenAdmin,
@@ -423,7 +423,7 @@ test('withdrawals: validation, hold, reject refund, approve, paid requires real 
   });
   assert.equal(approve.status, 200);
   ov = await call('GET', '/api/overview', { token: S.tokenA });
-  assert.equal(ov.data.user.balance, 1450, 'approval does not change balance (already held)');
+  assert.equal(ov.data.user.balance, 450, 'approval does not change balance (already held)');
 
   const noTrx = await call('POST', `/api/admin/withdrawals/${S.wd2}/paid`, {
     token: S.tokenAdmin,
@@ -455,14 +455,14 @@ test('admin balance adjustments are validated and audited', async () => {
     body: { amount: 1000, reason: 'ইভেন্ট পুরস্কার' },
   });
   assert.equal(plus.status, 200);
-  assert.equal(plus.data.balance, 2450);
+  assert.equal(plus.data.balance, 1450);
 
   const minus = await call('POST', `/api/admin/users/${USER_A}/balance`, {
     token: S.tokenAdmin,
     body: { amount: -500, reason: 'ভুল সমন্বয়' },
   });
   assert.equal(minus.status, 200);
-  assert.equal(minus.data.balance, 1950);
+  assert.equal(minus.data.balance, 950);
 
   const tooMuch = await call('POST', `/api/admin/users/${USER_A}/balance`, {
     token: S.tokenAdmin,
@@ -478,8 +478,8 @@ test('admin balance adjustments are validated and audited', async () => {
 
   const tx = await call('GET', '/api/transactions?limit=200', { token: S.tokenA });
   const sum = tx.data.transactions.reduce((s, t) => s + t.amount, 0);
-  assert.equal(sum, 1950, 'ledger sum must equal balance');
-  assert.equal(tx.data.transactions[0].balanceAfter, 1950);
+  assert.equal(sum, 950, 'ledger sum must equal balance');
+  assert.equal(tx.data.transactions[0].balanceAfter, 950);
 
   const auditLogs = await call('GET', '/api/admin/audit', { token: S.tokenAdmin });
   assert.ok(auditLogs.data.logs.some((l) => l.action === 'balance_adjust'));
@@ -521,7 +521,7 @@ test('admin can edit, deactivate and delete tasks; rejected submissions do not p
   assert.equal(rej.status, 200);
 
   const ov = await call('GET', '/api/overview', { token: S.tokenA });
-  assert.equal(ov.data.user.balance, 1950, 'rejected submission must not change balance');
+  assert.equal(ov.data.user.balance, 950, 'rejected submission must not change balance');
 
   // Task becomes available again after rejection.
   const tasks = await call('GET', '/api/tasks', { token: S.tokenA });
@@ -627,12 +627,12 @@ test('data is persisted to the SQLite file on disk (survives restart)', async ()
   const reopened = await openDatabase(dbFile);
   try {
     const a = reopened.prepare('SELECT balance, total_earned FROM users WHERE id=?').get(USER_A);
-    assert.equal(a.balance, 1950);
-    assert.equal(a.total_earned, 7450);
+    assert.equal(a.balance, 950);
+    assert.equal(a.total_earned, 13450);
     const ledger = reopened
       .prepare('SELECT COALESCE(SUM(amount),0) AS s FROM transactions WHERE user_id=?')
       .get(USER_A).s;
-    assert.equal(ledger, 1950);
+    assert.equal(ledger, 950);
     const w = reopened.prepare('SELECT status, trx_id FROM withdrawals WHERE id=?').get(S.wd2);
     assert.equal(w.status, 'paid');
     assert.equal(w.trx_id, 'BK123456');
