@@ -61,6 +61,7 @@ interface AdminSub {
   id: number;
   taskId: number;
   taskTitle: string;
+  taskReward: number;
   reward: number;
   userId: number;
   firstName: string;
