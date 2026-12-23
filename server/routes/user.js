@@ -415,7 +415,11 @@ export default function userRoutes(db, cfg, requireAuth) {
       const rows = db
         .prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100')
         .all(req.user.id);
+      const unread = db
+        .prepare('SELECT COUNT(*) AS c FROM notifications WHERE user_id=? AND is_read=0')
+        .get(req.user.id).c;
       res.json({
+        unread,
         notifications: rows.map((n) => ({
           id: n.id,
           title: n.title,

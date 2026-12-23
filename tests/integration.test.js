@@ -269,7 +269,7 @@ test('task lifecycle: admin creates task, user uploads screenshot proof and subm
 
   const up = await upload(S.tokenA);
   assert.equal(up.status, 200);
-  assert.match(up.data.url, /^\/uploads\/[a-f0-9]+\.png$/);
+  assert.match(up.data.url, /^\/uploads\/\d+-[a-f0-9]+\.png$/);
   S.proofUrl = up.data.url;
 
   const sub = await call('POST', `/api/tasks/${S.task1}/submit`, {

@@ -614,7 +614,13 @@ export default function adminRoutes(db, cfg) {
       }
       const current = getSettings(db);
       db.tx(() => {
-        saveSettings(db, { ...current, dailyBonusSchedule, referral_reward: referralReward, min_withdraw: minWithdraw, bot_username: botUsername });
+        saveSettings(db, {
+          ...current,
+          daily_bonus_schedule: dailyBonusSchedule,
+          referral_reward: referralReward,
+          min_withdraw: minWithdraw,
+          bot_username: botUsername,
+        });
         audit(db, req.user.id, 'settings_update', JSON.stringify({ dailyBonusSchedule, referralReward, minWithdraw, botUsername }));
       });
       res.json({ ok: true, settings: { dailyBonusSchedule, referralReward, minWithdraw, botUsername } });
