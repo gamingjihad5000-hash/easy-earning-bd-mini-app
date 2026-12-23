@@ -104,8 +104,9 @@ export function createApp({ db, cfg }) {
         },
       })
     );
-    // Express 5 wildcard syntax: /*splat. SPA fallback for non-API GET routes.
-    app.get('/*splat', (req, res, next) => {
+    // Express 5 wildcard syntax: /{*splat} also matches the root path "/".
+    // SPA fallback for non-API GET routes.
+    app.get('/{*splat}', (req, res, next) => {
       if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
       res.setHeader('Content-Security-Policy', PRODUCTION_CSP);
       res.setHeader('Cache-Control', 'no-cache');
